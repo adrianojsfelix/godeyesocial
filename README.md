@@ -1,0 +1,40 @@
+# God Eye Social
+
+Central de trends do Brasil e do mundo: X, TikTok, Instagram, buscas no Google e notícias em uma página só, atualizada de hora em hora.
+
+## O que tem
+
+- **Mais quentes agora**: ranking que cruza as redes, com as manchetes que explicam cada assunto.
+- **Temas**: esportes, política, música etc., para filtrar a página.
+- **Rede por rede**: a lista de cada fonte, com o que é novo, subiu ou caiu.
+- **O que você pode ter perdido**: tudo o que passou pelo topo em cada dia, mesmo o que já saiu.
+
+## Fontes
+
+| Rede | Fonte | Observação |
+|---|---|---|
+| X | Trends24, com GetDayTrends de reserva | Sites de terceiros; a API oficial é paga |
+| TikTok | Creative Center | Últimos 7 dias; sem login o TikTok libera só as 3 primeiras hashtags de cada país. Completamos com o que a imprensa noticia |
+| Instagram | Google Notícias | O Instagram não divulga ranking de trends; mostramos o que a imprensa diz que viralizou |
+| Buscas | Google Trends | "Mundo" soma 10 países (lista `WORLD` em `collector/collect.py`) |
+| Notícias | Google Notícias | |
+
+Nenhuma precisa de chave ou senha. São páginas públicas sem garantia de estabilidade: se uma mudar, o site mantém o último dado por até 48 h e avisa qual fonte caiu.
+
+## Colocar no ar
+
+1. O código precisa estar na branch `main`.
+2. Em **Settings > Pages**, escolha **GitHub Actions** em *Source*.
+3. Em **Actions**, abra **Atualizar trends e publicar site** e clique em **Run workflow**. Depois disso roda sozinho, de hora em hora.
+
+## Rodar no computador
+
+```bash
+python3 collector/collect.py
+```
+
+```bash
+python3 -m http.server 8000 --directory site
+```
+
+Testes: `python3 -m unittest`. Só usa a biblioteca padrão do Python.

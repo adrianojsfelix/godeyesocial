@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>God Eye Social: o que está em alta no Brasil e no mundo</title>
+<meta name="description" content="O que está em alta no X, TikTok e Instagram, no Brasil e no mundo, atualizado de hora em hora.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="./"><img src="icon.svg" alt="" width="30" height="30">God Eye Social</a>
+  <div class="seg" role="group" aria-label="Região">
+    <button data-region="br" aria-pressed="true">Brasil</button>
+    <button data-region="world" aria-pressed="false">Mundo</button>
+  </div>
+  <input id="q" type="search" placeholder="Buscar assunto" aria-label="Buscar assunto">
+  <p id="updated" role="status"></p>
+</header>
+
+<main>
+  <p id="notice" hidden></p>
+  <section class="top" aria-label="Em alta agora">
+    <div>
+      <article id="lead"></article>
+      <h2 class="gap">Do que estão falando</h2>
+      <p class="sub">Assuntos em alta por tema. Toque em um para filtrar a página.</p>
+      <div id="cats"></div>
+      <p id="other" class="sub"></p>
+    </div>
+    <div>
+      <h2>Mais quentes agora</h2>
+      <ol id="hype" class="rows"></ol>
+      <button id="more" class="link">Ver mais</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Rede por rede</h2>
+    <div id="nets"></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div>
+        <h2>O que você pode ter perdido</h2>
+        <p class="sub">Tudo o que passou pelo topo no dia, mesmo o que já saiu. Horário de Brasília.</p>
+      </div>
+      <label>Dia <select id="day"></select></label>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Assunto</th><th>Rede</th><th class="n">Melhor posição</th><th class="n">Coletas em alta</th><th>Período</th></tr></thead>
+      <tbody id="missed"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer>
+  <p><b>De onde vem.</b> X: Trends24 e GetDayTrends. TikTok: Creative Center, hashtags dos últimos 7 dias. Buscas: Google Trends. Notícias: Google Notícias.</p>
+  <p><b>Instagram.</b> A rede não divulga um ranking de assuntos em alta. Aqui aparece o que a imprensa noticia sobre o que viralizou lá.</p>
+  <p><b>Pontuação.</b> Melhor posição do assunto em uma rede (até 100 no X, 80 nas buscas, 70 no TikTok), mais 40 por rede extra em que aparece e 10 por manchete do dia (até 30). No ranking mundial, busca que disparou em um só país vale metade.</p>
+</footer>
+
+<dialog id="detail" aria-labelledby="d-title"></dialog>
+<noscript>Este site precisa de JavaScript para mostrar os dados.</noscript>
+<script src="app.js" type="module"></script>
+</body>
+</html>
