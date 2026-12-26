@@ -24,7 +24,7 @@ UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
 WORLD = ["US", "GB", "PT", "ES", "MX", "AR", "FR", "DE", "IN", "JP"]
 HT = "{https://trends.google.com/trending/rss}"
 STALE_LIMIT = dt.timedelta(hours=48)   # depois disso o dado antigo some
-GAP = dt.timedelta(hours=3)            # falha tolerada sem zerar o "há Xh em alta"
+GAP = dt.timedelta(hours=8)            # falha tolerada sem zerar o "há Xh em alta"
 RANKED = ("x", "tiktok", "google")     # fontes que têm posição
 
 

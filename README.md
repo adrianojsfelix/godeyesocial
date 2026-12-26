@@ -1,6 +1,6 @@
 # God Eye Social
 
-Central de trends do Brasil e do mundo: X, TikTok, Instagram, buscas no Google e notícias em uma página só, atualizada de hora em hora.
+Central de trends do Brasil e do mundo: X, TikTok, Instagram, buscas no Google e notícias em uma página só, atualizada sozinha ao longo do dia.
 
 ## O que tem
 
@@ -23,9 +23,9 @@ Nenhuma precisa de chave ou senha. São páginas públicas sem garantia de estab
 
 ## Colocar no ar
 
-1. O código precisa estar na branch `main`.
+1. O código precisa estar na branch padrão do repositório; é dela que saem a coleta e a publicação.
 2. Em **Settings > Pages**, escolha **GitHub Actions** em *Source*.
-3. Em **Actions**, abra **Atualizar trends e publicar site** e clique em **Run workflow**. Depois disso roda sozinho, de hora em hora.
+3. Em **Actions**, abra **Atualizar trends e publicar site** e clique em **Run workflow**. Depois disso roda sozinho: tenta 4 vezes por hora e coleta no máximo a cada 40 minutos. O GitHub não garante o horário, então pode haver intervalos maiores.
 
 ## Rodar no computador
 

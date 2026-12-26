@@ -2,10 +2,12 @@ name: Atualizar trends e publicar site
 
 on:
   schedule:
-    - cron: "17 * * * *" # de hora em hora
+    # O GitHub atrasa e pula agendamentos: tentamos 4x por hora e a etapa "Já coletou?"
+    # dispensa a rodada se a última coleta tem menos de 40 min.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [claude/serene-bell-6ci9ko] # branch padrão, a única que pode publicar
 
 permissions:
   contents: write
@@ -17,7 +19,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rodar: ${{ steps.idade.outputs.rodar }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Já coletou?
+        id: idade
+        run: |
+          ultima=$(date -d "$(jq -r .generated_at site/data/latest.json)" +%s || echo 0)
+          minutos=$(( ($(date +%s) - ultima) / 60 ))
+          echo "Última coleta há $minutos min"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$minutos" -lt 40 ]; then
+            echo "rodar=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "rodar=sim" >> "$GITHUB_OUTPUT"
+          fi
+
   atualizar:
+    needs: checar
+    if: needs.checar.outputs.rodar == 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

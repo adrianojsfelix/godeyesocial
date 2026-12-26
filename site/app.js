@@ -38,7 +38,7 @@ function render() {
   document.querySelectorAll("[data-region]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.region === state.region));
   const age = (Date.now() - new Date(state.data.generated_at)) / 36e5;
   $("#updated").textContent = `Atualizado ${age < 1 ? `há ${Math.max(1, Math.round(age * 60))} min` : `há ${Math.round(age)} h`}`;
-  $("#notice").hidden = age < 4;
+  $("#notice").hidden = age < 8;
   $("#notice").textContent = "A coleta automática está atrasada. Os dados abaixo são da última que funcionou.";
 
   const list = r.hype.filter((t) => visible(t.term, t.category));
@@ -90,7 +90,7 @@ function renderNets(r) {
     const items = r[k].filter((i) => story ? !state.cat && (!state.q || norm(i.title).includes(norm(state.q))) : visible(i.term, topicOf(i.term)?.category ?? "Outros"));
     const note = st.ok ? about[k] : st.at ? `${about[k]}. Fonte fora do ar, dados de ${new Date(st.at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: TZ })}` : "Fonte fora do ar";
     const body = !items.length
-      ? el("p", { className: "empty" }, !r[k].length ? "Sem dados nesta coleta. Tentamos de novo na próxima hora." : "Nada com esse filtro.")
+      ? el("p", { className: "empty" }, !r[k].length ? "Sem dados nesta coleta. Tentamos de novo na próxima." : "Nada com esse filtro.")
       : el("ol", { className: "rows" }, ...items.map((i) => el("li", {}, story ? storyRow(i) : trendRow(i))));
     const extra = k === "tiktok" && !state.cat ? (r.tiktok_news || []).filter((i) => !state.q || norm(i.title).includes(norm(state.q))) : [];
     return el("div", { className: "net" }, el("h3", {}, NET[k]), el("small", {}, extra.length && !items.length ? "O que viralizou, segundo a imprensa" : note),
