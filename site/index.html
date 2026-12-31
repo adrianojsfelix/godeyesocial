@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>God Eye Social: o que está em alta no Brasil e no mundo</title>
-<meta name="description" content="O que está em alta no X, TikTok e Instagram, no Brasil e no mundo, atualizado várias vezes ao dia.">
+<meta name="description" content="O que está em alta no X, TikTok, Instagram e YouTube, no Brasil e no mundo, atualizado várias vezes ao dia.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +14,10 @@
 <body>
 <header class="bar">
   <a class="brand" href="./"><img src="icon.svg" alt="" width="30" height="30">God Eye Social</a>
+  <nav aria-label="Seções">
+    <button data-tab="geral">Visão geral</button>
+    <button data-tab="youtube">YouTube</button>
+  </nav>
   <div class="seg" role="group" aria-label="Região">
     <button data-region="br" aria-pressed="true">Brasil</button>
     <button data-region="world" aria-pressed="false">Mundo</button>
@@ -24,6 +28,7 @@
 
 <main>
   <p id="notice" hidden></p>
+  <div id="geral">
   <section class="top" aria-label="Em alta agora">
     <div>
       <article id="lead"></article>
@@ -57,10 +62,30 @@
       <tbody id="missed"></tbody>
     </table></div>
   </section>
+  </div>
+
+  <div id="youtube" hidden>
+    <h1>Em alta no YouTube</h1>
+    <div class="find">
+      <input id="yt-q" type="search" placeholder="Buscar por título, canal ou história" aria-label="Buscar nos vídeos em alta">
+      <a id="yt-out" target="_blank" rel="noopener" hidden></a>
+    </div>
+    <div id="yt-cats" class="chips" role="group" aria-label="Tema"></div>
+    <div id="yt-filters"></div>
+    <div id="yt-stories-box" hidden>
+      <h2>Histórias do dia</h2>
+      <div id="yt-stories" class="chips"></div>
+    </div>
+    <div class="result"><b id="yt-count" role="status"></b><button id="yt-clear" class="link" hidden>Limpar filtros</button><span id="yt-down" hidden></span></div>
+    <div id="yt-list" class="videos"></div>
+    <p id="yt-empty" hidden></p>
+    <button id="yt-more" class="link" hidden>Ver mais vídeos</button>
+  </div>
 </main>
 
 <footer>
   <p><b>De onde vem.</b> X: Trends24 e GetDayTrends. TikTok: Creative Center, hashtags dos últimos 7 dias. Buscas: Google Trends. Notícias: Google Notícias.</p>
+  <p><b>YouTube.</b> Páginas públicas por tema: jogos, notícias, esportes, música e ao vivo. O YouTube encerrou a página geral “Em alta” em 2025. “Mundo” reúne Estados Unidos, Reino Unido, México e Índia; os clipes são do ranking mundial.</p>
   <p><b>Instagram.</b> A rede não divulga um ranking de assuntos em alta. Aqui aparece o que a imprensa noticia sobre o que viralizou lá.</p>
   <p><b>Pontuação.</b> Melhor posição do assunto em uma rede (até 100 no X, 80 nas buscas, 70 no TikTok), mais 40 por rede extra em que aparece e 10 por manchete do dia (até 30). No ranking mundial, busca que disparou em um só país vale metade.</p>
 </footer>

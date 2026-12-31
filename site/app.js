@@ -1,28 +1,17 @@
-const $ = (s) => document.querySelector(s);
-// Todo texto externo entra por textContent, nunca por innerHTML.
-const el = (tag, props = {}, ...kids) => {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) k in n ? (n[k] = v) : n.setAttribute(k, v);
-  n.append(...kids.filter((x) => x != null && x !== ""));
-  return n;
-};
+import { $, el, json, norm, compact } from "./util.js";
+import { loadYoutube, relatedVideos, showYoutube, videoCard } from "./youtube.js";
+
 const NET = { x: "X", tiktok: "TikTok", instagram: "Instagram", google: "Buscas no Google", news: "Notícias" };
 const COUNTRY = new Intl.DisplayNames("pt-BR", { type: "region" });
 const TZ = "America/Sao_Paulo";
-const norm = (s) => s.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-const compact = (n) => new Intl.NumberFormat("pt-BR", { notation: "compact" }).format(n);
 const hour = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 const link = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
 
-const state = { data: null, days: [], hist: {}, region: "br", cat: null, q: "", all: false, day: null };
-const saved = new URLSearchParams(location.hash.slice(1)).get("regiao");
-if (saved === "mundo") state.region = "world";
+const state = { data: null, days: [], hist: {}, region: "br", tab: "geral", cat: null, q: "", all: false, day: null };
+const saved = new URLSearchParams(location.hash.slice(1));
+if (saved.get("regiao") === "mundo") state.region = "world";
+if (saved.get("aba") === "youtube") state.tab = "youtube";
 
-async function json(path) {
-  const r = await fetch(path, { cache: "no-cache" });
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  return r.json();
-}
 const loadDay = async (d) => (state.hist[d] ??= await json(`data/history/${d}.json`));
 
 function since(t) {
@@ -33,9 +22,23 @@ const netsText = (t) => Object.entries(t.nets).map(([k, r]) => (r ? `${NET[k]} $
 const topicOf = (term) => state.data.regions[state.region].hype.find((t) => norm(t.term) === norm(term));
 const visible = (term, cat) => (!state.q || norm(term).includes(norm(state.q))) && (!state.cat || cat === state.cat);
 
+function showTab() {
+  const yt = state.tab === "youtube";
+  document.querySelectorAll("[data-tab]").forEach((b) => b.dataset.tab === state.tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  $("#geral").hidden = yt;
+  $("#youtube").hidden = !yt;
+  $("#q").hidden = yt;
+  document.querySelectorAll("[data-region]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.region === state.region)));
+  if (yt) showYoutube(state.region);
+}
+function saveUrl() {
+  const p = [state.tab === "youtube" && "aba=youtube", state.region === "world" && "regiao=mundo"].filter(Boolean).join("&");
+  history.replaceState(null, "", p ? `#${p}` : location.pathname);
+}
+
 function render() {
+  showTab();
   const r = state.data.regions[state.region];
-  document.querySelectorAll("[data-region]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.region === state.region));
   const age = (Date.now() - new Date(state.data.generated_at)) / 36e5;
   $("#updated").textContent = `Atualizado ${age < 1 ? `há ${Math.max(1, Math.round(age * 60))} min` : `há ${Math.round(age)} h`}`;
   $("#notice").hidden = age < 8;
@@ -128,8 +131,8 @@ async function renderMissed() {
 
 async function detail(term) {
   const t = topicOf(term), d = $("#detail"), q = encodeURIComponent(term), tag = encodeURIComponent(norm(term));
-  const go = [["X", `https://x.com/search?q=${q}&f=live`], ["TikTok", `https://www.tiktok.com/search?q=${q}`], ["Instagram", `https://www.instagram.com/explore/tags/${tag}/`], ["Google Notícias", `https://news.google.com/search?q=${q}&hl=pt-BR&gl=BR&ceid=BR:pt-419`]];
-  const chart = el("div", { className: "chart" });
+  const go = [["X", `https://x.com/search?q=${q}&f=live`], ["TikTok", `https://www.tiktok.com/search?q=${q}`], ["Instagram", `https://www.instagram.com/explore/tags/${tag}/`], ["YouTube", `https://www.youtube.com/results?search_query=${q}`], ["Google Notícias", `https://news.google.com/search?q=${q}&hl=pt-BR&gl=BR&ceid=BR:pt-419`]];
+  const chart = el("div", { className: "chart" }), videos = relatedVideos(term, state.region);
   d.replaceChildren(
     el("button", { className: "close", onclick: () => d.close() }, "Fechar"),
     el("h2", { id: "d-title" }, term),
@@ -138,6 +141,8 @@ async function detail(term) {
     t?.news.length ? el("div", {}, ...t.news.map(storyRow)) : el("p", { className: "meta" }, "Ainda não achamos notícia sobre isso. Veja direto nas redes."),
     el("h3", {}, "Ver nas redes"),
     el("div", { className: "go" }, ...go.map(([n, u]) => el("a", { href: u, target: "_blank", rel: "noopener" }, n))),
+    videos.length ? el("h3", {}, "Vídeos em alta no YouTube") : "",
+    videos.length ? el("div", { className: "videos" }, ...videos.map(videoCard)) : "",
     chart);
   d.showModal();
   const { region } = state;
@@ -179,7 +184,7 @@ function drawChart(box, net, pts) {
 
 async function load() {
   try {
-    const [data, days] = await Promise.all([json("data/latest.json"), json("data/days.json")]);
+    const [data, days] = await Promise.all([json("data/latest.json"), json("data/days.json"), loadYoutube().catch(console.error)]);
     if (state.data?.generated_at !== data.generated_at) state.hist = {};
     const wasLatest = !state.day || state.day === state.days[0];
     Object.assign(state, { data, days });
@@ -196,9 +201,11 @@ async function load() {
 
 document.querySelectorAll("[data-region]").forEach((b) => b.addEventListener("click", () => {
   state.region = b.dataset.region; state.cat = null; state.all = false;
-  history.replaceState(null, "", state.region === "world" ? "#regiao=mundo" : location.pathname);
-  if (state.data) render();
+  saveUrl();
+  if (state.data) render(); else showTab();
 }));
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { state.tab = b.dataset.tab; saveUrl(); showTab(); scrollTo(0, 0); }));
+showTab();
 $("#q").addEventListener("input", (e) => { state.q = e.target.value.trim(); if (state.data) render(); });
 $("#more").addEventListener("click", () => { state.all = !state.all; render(); });
 $("#day").addEventListener("change", (e) => { state.day = e.target.value; renderMissed(); });

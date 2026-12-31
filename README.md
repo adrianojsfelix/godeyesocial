@@ -1,12 +1,13 @@
 # God Eye Social
 
-Central de trends do Brasil e do mundo: X, TikTok, Instagram, buscas no Google e notícias em uma página só, atualizada sozinha ao longo do dia.
+Central de trends do Brasil e do mundo: X, TikTok, Instagram, YouTube, buscas no Google e notícias em uma página só, atualizada sozinha ao longo do dia.
 
 ## O que tem
 
 - **Mais quentes agora**: ranking que cruza as redes, com as manchetes que explicam cada assunto.
 - **Temas**: esportes, política, música etc., para filtrar a página.
 - **Rede por rede**: a lista de cada fonte, com o que é novo, subiu ou caiu.
+- **Aba YouTube**: vídeos em alta com busca, filtros (tema, tipo, data, duração), ordenação e as histórias do dia.
 - **O que você pode ter perdido**: tudo o que passou pelo topo em cada dia, mesmo o que já saiu.
 
 ## Fontes
@@ -16,6 +17,7 @@ Central de trends do Brasil e do mundo: X, TikTok, Instagram, buscas no Google e
 | X | Trends24, com GetDayTrends de reserva | Sites de terceiros; a API oficial é paga |
 | TikTok | Creative Center | Últimos 7 dias; sem login o TikTok libera só as 3 primeiras hashtags de cada país. Completamos com o que a imprensa noticia |
 | Instagram | Google Notícias | O Instagram não divulga ranking de trends; mostramos o que a imprensa diz que viralizou |
+| YouTube | Páginas públicas por tema (jogos, notícias, esportes, música, ao vivo) | Sem chave. A página geral "Em alta" foi encerrada em 2025 |
 | Buscas | Google Trends | "Mundo" soma 10 países (lista `WORLD` em `collector/collect.py`) |
 | Notícias | Google Notícias | |
 
@@ -31,6 +33,10 @@ Nenhuma precisa de chave ou senha. São páginas públicas sem garantia de estab
 
 ```bash
 python3 collector/collect.py
+```
+
+```bash
+python3 collector/youtube.py
 ```
 
 ```bash
