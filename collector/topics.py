@@ -28,7 +28,7 @@ CATEGORIES = {
     "Datas": "natal reveillon carnaval pascoa feriado feliz christmas easter halloween thanksgiving xmas",
 }
 CATEGORIES = {k: set(v.split()) for k, v in CATEGORIES.items()}
-STOP = set("a o as os de da do das dos e em no na the of and to in on x vs".split())
+STOP = set("a o as os de da do das dos e em no na the of and to in on x vs em que com por para um uma".split())
 
 
 def plain(s):
@@ -57,7 +57,7 @@ def matches(term, title):
     """O título fala do termo? Exige todas as palavras, inteiras."""
     w = set(words(term)) - STOP
     tw = set(words(title))
-    return (bool(w) and max(map(len, w)) >= 4 and w <= tw) or (len(norm(term)) >= 4 and norm(term) in tw)
+    return (any(len(x) >= 4 and not x.isdigit() for x in w) and w <= tw) or (len(norm(term)) >= 4 and norm(term) in tw)
 
 
 def category(term, titles=()):

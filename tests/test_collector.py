@@ -49,6 +49,7 @@ class Topics(unittest.TestCase):
         self.assertFalse(same_topic("Brasil", "Copa do Brasil"))
         self.assertTrue(matches("Neymar", "Neymar volta ao Santos"))
         self.assertFalse(matches("gol", "Golpe na praça"))
+        self.assertFalse(matches("Em 2027", "Lula em 2027"))
         self.assertEqual(category("Flamengo x Vasco"), "Esportes")
 
 

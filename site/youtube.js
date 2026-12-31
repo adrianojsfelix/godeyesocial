@@ -38,7 +38,7 @@ const passes = (v, skip) =>
   (!f.size || (v.seconds != null && (f.size === "s" ? v.seconds <= 240 : f.size === "m" ? v.seconds > 240 && v.seconds <= 1200 : v.seconds > 1200)));
 
 export const videoCard = (v) => el("a", { className: "video", href: `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`, target: "_blank", rel: "noopener" },
-  el("span", { className: "thumb" }, el("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg`, alt: "", loading: "lazy", width: 320, height: 180 }),
+  el("span", { className: "thumb" }, el("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg`, alt: "", loading: "lazy", onerror: (e) => e.target.remove(), width: 320, height: 180 }),
     v.live ? el("b", { className: "tag live" }, "Ao vivo") : v.seconds ? el("b", { className: "tag" }, clock(v.seconds)) : ""),
   el("strong", {}, v.title), el("small", {}, v.channel),
   el("small", {}, [v.views == null ? "" : `${compact(v.views)} ${v.live ? "assistindo" : "visualizações"}`, v.live ? "" : ago(v)].filter(Boolean).join(", ")));

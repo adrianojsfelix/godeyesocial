@@ -99,7 +99,7 @@ def parse_page(data, category, now):
                 out[x["id"]] = {**x, "category": cat, **({"story": story} if story else {})}
         if story and found:
             stories.append(story)
-    return list(out.values()), stories
+    return sorted(out.values(), key=lambda v: category == "Notícias" and "story" not in v), stories
 
 
 def lockups(node, kind):
