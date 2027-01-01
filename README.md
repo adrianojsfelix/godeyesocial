@@ -8,6 +8,11 @@ Central de trends do Brasil e do mundo: X, TikTok, Instagram, YouTube, buscas no
 - **Temas**: esportes, política, música etc., para filtrar a página.
 - **Rede por rede**: a lista de cada fonte, com o que é novo, subiu ou caiu.
 - **Aba YouTube**: vídeos em alta com busca, filtros (tema, tipo, data, duração), ordenação e as histórias do dia.
+- **Aba Criar vídeo**:
+  - *Validar ideia*: nota de 0 a 100 a partir do título, público, duração, capa, dia e hora, com o motivo de cada ponto. Guarda e compara ideias no navegador.
+  - *Pautas de hoje*: os assuntos que mais ganham visualizações agora, prontos para validar.
+  - *Estruturas*: sete modelos com molde de título, roteiro, capa, erro comum e exemplos medidos.
+  - *O que funciona* e *Horários*: os números por trás das notas.
 - **O que você pode ter perdido**: tudo o que passou pelo topo em cada dia, mesmo o que já saiu.
 
 ## Fontes
@@ -22,6 +27,12 @@ Central de trends do Brasil e do mundo: X, TikTok, Instagram, YouTube, buscas no
 | Notícias | Google Notícias | |
 
 Nenhuma precisa de chave ou senha. São páginas públicas sem garantia de estabilidade: se uma mudar, o site mantém o último dado por até 48 h e avisa qual fonte caiu.
+
+## De onde saem as notas do validador
+
+Os padrões de título vêm de um levantamento de 01/01/2027: 2.470 vídeos longos, com pelo menos 4 dias, de 89 canais de notícia, política, economia, ciência e documentário (31 brasileiros). "Estourar" é passar do dobro da mediana do próprio canal. Títulos com os padrões fortes estouraram em 29% dos casos, contra 14% dos neutros. É associação, não previsão. Público, capa e horário são critério editorial, e o site diz isso. As regras e os números estão em `site/ideias.js`.
+
+`site/data/horarios.json` acumula, a cada coleta, o dia e a hora em que saíram os vídeos que chegaram ao Em alta no Brasil.
 
 ## Colocar no ar
 
@@ -43,4 +54,4 @@ python3 collector/youtube.py
 python3 -m http.server 8000 --directory site
 ```
 
-Testes: `python3 -m unittest`. Só usa a biblioteca padrão do Python.
+Testes: `python3 -m unittest` e `node --test tests/*.mjs`. Sem dependências para instalar.

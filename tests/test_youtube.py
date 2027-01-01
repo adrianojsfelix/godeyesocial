@@ -45,6 +45,8 @@ class Youtube(unittest.TestCase):
             y.collect(Path(d), NOW + dt.timedelta(hours=1), lambda r, n: {"Jogos": RuntimeError("x"), "Música": ([], [])})
             br = json.loads((Path(d) / "youtube.json").read_text())["regions"]["br"]
             self.assertEqual((len(br["videos"]), br["status"]["Jogos"]["ok"]), (1, False))
+            grid = json.loads((Path(d) / "horarios.json").read_text())["grid"]["Jogos"]
+            self.assertEqual((sum(grid), grid[6 * 24 + 10]), (1, 1))        # sábado, 15h UTC menos 2 h = 10h em Brasília
 
 
 if __name__ == "__main__":

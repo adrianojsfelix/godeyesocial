@@ -10,9 +10,12 @@ CATEGORIES = {
                 "touchdown selecao campeonato mundial madrid barcelona arsenal chelsea liverpool",
     "Política": "lula bolsonaro stf senado congresso deputado senador presidente ministro governo eleicao eleicoes "
                 "pf trump election senate president minister government parliament putin netanyahu "
-                "prefeito governador moraes congress politics",
+                "prefeito governador moraes congress politics zanin fachin gleisi damares aecio haddad tarcisio "
+                "ministerio ministros deputada senadora pt pl psol camara republicano democrata democrats republicans",
+    "Mundo": "guerra war cuba venezuela ucrania ukraine russia russo israel gaza palestina ira iran china taiwan "
+             "otan nato onu haiti argentina milei europa embaixada sancoes forcas armadas exercito militar military",
     "TV e reality": "bbb bbb26 bbb27 novela reality fazenda paredao episodio serie temporada netflix capitulo "
-                    "masterchef sbt",
+                    "masterchef sbt globo sportv multishow record",
     "Música": "album musica turne clipe feat single cantor cantora banda grammy spotify funk sertanejo kpop bts "
               "blackpink anitta concert song singer tour music rapper",
     "Cinema e games": "filme trailer cinema oscar marvel dc game games playstation xbox nintendo steam gta anime manga "
@@ -25,9 +28,14 @@ CATEGORIES = {
                 "market fed bitcoin economia economy tarifa",
     "Clima e tragédias": "chuva temporal tempestade furacao terremoto acidente incendio enchente alerta storm hurricane "
                          "earthquake flood weather",
-    "Datas": "natal reveillon carnaval pascoa feriado feliz christmas easter halloween thanksgiving xmas",
+    "Datas": "virada natal reveillon carnaval pascoa feriado feliz christmas easter halloween thanksgiving xmas",
 }
 CATEGORIES = {k: set(v.split()) for k, v in CATEGORIES.items()}
+ACRONYMS = ("nfl", "nba", "nhl", "ufc", "bbb", "stf")      # #NFLnoSportv vem sem separação
+# Cumprimentos e palavras soltas: aparecem no X todo dia e não são assunto.
+GENERIC = set("feliz happy new year ano novo bom boa bons dia tarde noite semana mes que pra ate meu minha otimo obrigado "
+              "obrigada adeus tchau hoje amanha ontem agora vc voce eu aos tem countdown calendario hora brasil segunda terca "
+              "quarta quinta sexta sabado domingo comecei comecando comecou ola chegou day years good morning today tomorrow sextou bem vindo vinda welcome goodbye".split())
 STOP = set("a o as os de da do das dos e em no na the of and to in on x vs em que com por para um uma".split())
 
 
@@ -57,7 +65,13 @@ def matches(term, title):
     """O título fala do termo? Exige todas as palavras, inteiras."""
     w = set(words(term)) - STOP
     tw = set(words(title))
-    return (any(len(x) >= 4 and not x.isdigit() for x in w) and w <= tw) or (len(norm(term)) >= 4 and norm(term) in tw)
+    n = norm(term)
+    return (any(len(x) >= 4 and not x.isdigit() for x in w) and w <= tw) or (len(n) >= 4 and not n.isdigit() and n in tw)
+
+
+def generic(term):
+    """'Feliz 2027', 'hoje', 'Em 2027': em alta, mas não dizem do que se fala."""
+    return all(w.isdigit() or len(w) < 2 or w in GENERIC for w in set(words(term)) - STOP)
 
 
 def category(term, titles=()):
@@ -65,6 +79,7 @@ def category(term, titles=()):
     score = {}
     for text, weight in [(term, 3)] + [(t, 1) for t in titles]:
         w = set(words(text))
+        w |= {a for a in ACRONYMS for x in w if x.startswith(a)}
         for cat, keys in CATEGORIES.items():
             if cat == "Datas" and weight == 1:      # no Natal toda manchete cita o Natal
                 continue

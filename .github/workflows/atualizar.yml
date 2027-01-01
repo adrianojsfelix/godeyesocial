@@ -52,6 +52,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m unittest
+      - run: node --test tests/*.mjs
       - name: Coletar
         run: |
           python collector/collect.py

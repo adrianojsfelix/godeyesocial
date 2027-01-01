@@ -13,9 +13,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 try:
-    from .topics import category, matches, norm, same_topic
+    from .topics import category, generic, matches, norm, same_topic
 except ImportError:
-    from topics import category, matches, norm, same_topic
+    from topics import category, generic, matches, norm, same_topic
 
 DATA = Path(__file__).resolve().parent.parent / "site" / "data"
 BRT = dt.timezone(dt.timedelta(hours=-3))
@@ -261,7 +261,7 @@ def build_hype(region):
     """Pontos = melhor posição (0-100) + 40 por rede extra + 10 por manchete do dia (até 30).
 
     Buscas valem 80% e hashtags do TikTok (acumulado de 7 dias) 70%; no ranking mundial,
-    busca que só disparou em um país vale metade.
+    busca que só disparou em um país vale metade. Cumprimento ou palavra solta vale um quinto.
     """
     size, weight = {"x": 50, "google": 30, "tiktok": 30}, {"x": 1, "google": .8, "tiktok": .7}
     topics = []
@@ -292,6 +292,8 @@ def build_hype(region):
         seen = set()
         t["news"] = [n for n in t["news"] if not (n["title"] in seen or seen.add(n["title"]))][:5]
         t["score"] = round(t.pop("best") + 40 * (len(t["nets"]) - 1) + 10 * min(3, t.pop("press")))
+        if generic(t["term"]):
+            t["score"], t["generic"] = round(t["score"] / 5), True
     return sorted(topics, key=lambda t: -t["score"])
 
 

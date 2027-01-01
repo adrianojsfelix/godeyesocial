@@ -1,16 +1,18 @@
 import { $, el, json, norm, compact } from "./util.js";
 import { loadYoutube, relatedVideos, showYoutube, videoCard } from "./youtube.js";
+import { abrirIdeia, carregarHorarios, irPara, mostrarStudio, parteAtual, quandoMudar } from "./studio.js";
 
-const NET = { x: "X", tiktok: "TikTok", instagram: "Instagram", google: "Buscas no Google", news: "Notícias" };
+const NET = { x: "X", google: "Buscas no Google", tiktok: "TikTok", news: "Notícias", instagram: "Instagram" };
+const SHORT = 8;
 const COUNTRY = new Intl.DisplayNames("pt-BR", { type: "region" });
 const TZ = "America/Sao_Paulo";
 const hour = (t) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
 const link = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
 
-const state = { data: null, days: [], hist: {}, region: "br", tab: "geral", cat: null, q: "", all: false, day: null };
+const state = { data: null, days: [], hist: {}, region: "br", tab: "geral", cat: null, q: "", all: false, allMissed: false, net: "x", open: {}, day: null };
 const saved = new URLSearchParams(location.hash.slice(1));
 if (saved.get("regiao") === "mundo") state.region = "world";
-if (saved.get("aba") === "youtube") state.tab = "youtube";
+if (["youtube", "criar"].includes(saved.get("aba"))) state.tab = saved.get("aba");
 
 const loadDay = async (d) => (state.hist[d] ??= await json(`data/history/${d}.json`));
 
@@ -23,40 +25,34 @@ const topicOf = (term) => state.data.regions[state.region].hype.find((t) => norm
 const visible = (term, cat) => (!state.q || norm(term).includes(norm(state.q))) && (!state.cat || cat === state.cat);
 
 function showTab() {
-  const yt = state.tab === "youtube";
   document.querySelectorAll("[data-tab]").forEach((b) => b.dataset.tab === state.tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  $("#geral").hidden = yt;
-  $("#youtube").hidden = !yt;
-  $("#q").hidden = yt;
+  for (const t of ["geral", "youtube", "criar"]) $(`#${t}`).hidden = t !== state.tab;
   document.querySelectorAll("[data-region]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.region === state.region)));
-  if (yt) showYoutube(state.region);
+  if (state.tab === "youtube") showYoutube(state.region);
+  if (state.tab === "criar") mostrarStudio(state.region, state.data?.regions[state.region].hype);
 }
 function saveUrl() {
-  const p = [state.tab === "youtube" && "aba=youtube", state.region === "world" && "regiao=mundo"].filter(Boolean).join("&");
+  const p = [state.tab !== "geral" && `aba=${state.tab}`, state.tab === "criar" && parteAtual() !== "validar" && `parte=${parteAtual()}`, state.region === "world" && "regiao=mundo"].filter(Boolean).join("&");
   history.replaceState(null, "", p ? `#${p}` : location.pathname);
 }
+function goTab(t) { state.tab = t; showTab(); saveUrl(); scrollTo(0, 0); }
 
 function render() {
   showTab();
   const r = state.data.regions[state.region];
   const age = (Date.now() - new Date(state.data.generated_at)) / 36e5;
-  $("#updated").textContent = `Atualizado ${age < 1 ? `há ${Math.max(1, Math.round(age * 60))} min` : `há ${Math.round(age)} h`}`;
+  $("#fresh").textContent = $("#updated").textContent = `Atualizado ${age < 1 ? `há ${Math.max(1, Math.round(age * 60))} min` : `há ${Math.round(age)} h`}`;
   $("#notice").hidden = age < 8;
   $("#notice").textContent = "A coleta automática está atrasada. Os dados abaixo são da última que funcionou.";
 
   const list = r.hype.filter((t) => visible(t.term, t.category));
   renderLead(list[0]);
-  const max = Math.max(1, ...r.hype.map((t) => t.score));
-  $("#hype").replaceChildren(...list.slice(1, state.all ? 60 : 9).map((t, i) => {
-    const bar = el("i"); bar.style.width = `${(100 * t.score) / max}%`;
-    return el("li", {}, el("button", { className: "row", onclick: () => detail(t.term) },
-      el("span", { className: "pos" }, String(i + 2)),
-      el("span", { className: "name" }, t.term, t.is_new ? el("span", { className: "new" }, "  novo") : ""),
-      el("span", { className: "val" }, `${t.score} pts`),
-      el("span", { className: "meter" }, bar),
-      el("small", {}, [netsText(t), since(t.since)].filter(Boolean).join(", "))));
-  }));
-  $("#more").hidden = list.length <= 9;
+  $("#hype").replaceChildren(...list.slice(1, state.all ? 60 : 13).map((t, i) => el("li", {}, el("button", { className: "row", onclick: () => detail(t.term) },
+    el("span", { className: "pos" }, String(i + 2)),
+    el("span", { className: "name" }, t.term, " ", t.is_new ? el("span", { className: "new" }, "novo") : ""),
+    el("span", { className: "val" }, `${t.score} pts`),
+    el("small", {}, [netsText(t), since(t.since)].filter(Boolean).join(", "))))));
+  $("#more").hidden = list.length <= 13;
   $("#more").textContent = state.all ? "Ver menos" : "Ver mais";
   renderCats(r);
   renderNets(r);
@@ -65,41 +61,45 @@ function render() {
 
 function renderLead(t) {
   if (!t) return $("#lead").replaceChildren(el("p", {}, state.q || state.cat ? "Nenhum assunto em alta com esse filtro." : "Ainda não há assuntos coletados para esta região."));
+  const meta = [t.category === "Outros" ? "" : t.category, netsText(t), since(t.since) || "acabou de entrar"].filter(Boolean).join(", ");
   $("#lead").replaceChildren(
-    el("div", { className: "meta" }, [t.category === "Outros" ? "" : t.category, since(t.since) || "acabou de entrar"].filter(Boolean).join(", ").replace(/^a/, "A")),
-    el("button", { className: "term", onclick: () => detail(t.term) }, t.term),
-    el("div", { className: "nets" }, netsText(t)),
-    t.news.length ? el("ul", {}, ...t.news.slice(0, 3).map((n) => el("li", {}, el("a", { href: link(n.url), target: "_blank", rel: "noopener" }, n.title), " ", el("small", {}, n.source)))) : "");
+    el("div", {}, el("button", { className: "term", onclick: () => detail(t.term) }, t.term), el("div", { className: "meta" }, meta),
+      el("button", { className: "btn", onclick: () => create(t) }, "Criar vídeo sobre isso")),
+    t.news.length ? el("ul", {}, ...t.news.slice(0, 3).map((n) => el("li", {}, el("a", { href: link(n.url), target: "_blank", rel: "noopener" }, n.title), el("small", {}, n.source)))) : "");
+}
+function create(t) {
+  if ($("#detail").open) $("#detail").close();
+  state.tab = "criar";
+  abrirIdeia({ assunto: t.term.replace(/^#/, ""), tema: t.category, formato: "quente" });
+  goTab("criar");
 }
 
 function renderCats(r) {
   const count = {};
   r.hype.forEach((t) => (count[t.category] = (count[t.category] || 0) + 1));
-  const other = count.Outros || 0;
-  const rows = Object.entries(count).filter(([c]) => c !== "Outros").sort((a, b) => b[1] - a[1]);
-  $("#other").textContent = other ? `${other} assuntos sem tema identificado.` : "";
-  const max = Math.max(1, ...rows.map((x) => x[1]));
-  $("#cats").replaceChildren(...rows.map(([c, n]) => {
-    const bar = el("i"); bar.style.width = `${(100 * n) / max}%`;
-    return el("button", { className: "cat", "aria-pressed": String(state.cat === c), onclick: () => { state.cat = state.cat === c ? null : c; render(); } },
-      el("span", {}, c), el("span", {}, bar), el("b", {}, String(n)));
-  }));
+  const rows = Object.entries(count).sort((a, b) => (a[0] === "Outros") - (b[0] === "Outros") || b[1] - a[1]);
+  const chip = (c, label, n) => el("button", { className: "chip", "aria-pressed": String(state.cat === c), onclick: () => { state.cat = state.cat === c ? null : c; render(); } }, label, " ", el("span", {}, String(n)));
+  $("#cats").replaceChildren(chip(null, "Tudo", r.hype.length), ...rows.map(([c, n]) => chip(c, c === "Outros" ? "Sem tema" : c, n)));
 }
 
 function renderNets(r) {
   const about = { x: "Mais comentados agora", tiktok: state.region === "br" ? "As 3 hashtags mais fortes em 7 dias" : "Hashtags mais fortes em 10 países, 7 dias", instagram: "O que viralizou, segundo a imprensa", google: state.region === "br" ? "Buscas que dispararam" : "Buscas que dispararam em 10 países", news: "Manchetes do momento" };
+  $("#net-tabs").replaceChildren(...Object.keys(NET).map((k) => el("button", { className: "chip", "aria-pressed": String(k === state.net), onclick: () => { state.net = k; renderNets(r); } }, k === "google" ? "Buscas" : NET[k])));
+  const cut = (k, l) => (state.open[k] ? l : l.slice(0, SHORT));
   $("#nets").replaceChildren(...Object.keys(NET).map((k) => {
     const st = r.status[k], story = k === "instagram" || k === "news";
     const items = r[k].filter((i) => story ? !state.cat && (!state.q || norm(i.title).includes(norm(state.q))) : visible(i.term, topicOf(i.term)?.category ?? "Outros"));
     const note = st.ok ? about[k] : st.at ? `${about[k]}. Fonte fora do ar, dados de ${new Date(st.at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: TZ })}` : "Fonte fora do ar";
     const body = !items.length
       ? el("p", { className: "empty" }, !r[k].length ? "Sem dados nesta coleta. Tentamos de novo na próxima." : "Nada com esse filtro.")
-      : el("ol", { className: "rows" }, ...items.map((i) => el("li", {}, story ? storyRow(i) : trendRow(i))));
+      : el("ol", { className: "rows" }, ...cut(k, items).map((i) => el("li", {}, story ? storyRow(i) : trendRow(i))));
     const extra = k === "tiktok" && !state.cat ? (r.tiktok_news || []).filter((i) => !state.q || norm(i.title).includes(norm(state.q))) : [];
-    return el("div", { className: "net" }, el("h3", {}, NET[k]), el("small", {}, extra.length && !items.length ? "O que viralizou, segundo a imprensa" : note),
+    const long = Math.max(items.length, extra.length) > SHORT;
+    return el("div", { className: `net${k === state.net ? " on" : ""}` }, el("h3", {}, NET[k]), el("small", {}, extra.length && !items.length ? "O que viralizou, segundo a imprensa" : note),
       extra.length && !items.length ? "" : body,
       extra.length && items.length ? el("h4", {}, "Na imprensa") : "",
-      extra.length ? el("ol", { className: "rows" }, ...extra.map((i) => el("li", {}, storyRow(i)))) : "");
+      extra.length ? el("ol", { className: "rows" }, ...(state.open[k] ? extra : extra.slice(0, 5)).map((i) => el("li", {}, storyRow(i)))) : "",
+      long ? el("button", { className: "link", onclick: () => { state.open[k] = !state.open[k]; renderNets(r); } }, state.open[k] ? "Ver menos" : `Ver todos os ${Math.max(items.length, extra.length)}`) : "");
   }));
 }
 const storyRow = (n) => el("a", { className: "story", href: link(n.url), target: "_blank", rel: "noopener" }, el("span", {}, n.title), el("small", {}, n.source));
@@ -122,9 +122,11 @@ async function renderMissed() {
     seen.set(key, e);
   });
   const rows = [...seen.values()].filter((e) => visible(e.term, topicOf(e.term)?.category ?? "Outros")).sort((a, b) => a.best - b.best || b.n - a.n).slice(0, 150);
-  $("#missed").replaceChildren(...(rows.length ? rows.map((e) => el("tr", {},
-    el("td", {}, e.term), el("td", {}, NET[e.net]), el("td", { className: "n" }, `${e.best}º`),
-    el("td", { className: "n" }, String(e.n)),
+  $("#missed-more").hidden = rows.length <= 12;
+  $("#missed-more").textContent = state.allMissed ? "Ver menos" : `Ver todos os ${rows.length}`;
+  $("#missed").replaceChildren(...(rows.length ? rows.slice(0, state.allMissed ? 150 : 12).map((e) => el("tr", {},
+    el("td", {}, e.term), el("td", {}, NET[e.net]), el("td", { className: "n", "data-s": " lugar" }, `${e.best}º`),
+    el("td", { className: "n", "data-s": e.n === 1 ? " coleta" : " coletas" }, String(e.n)),
     el("td", {}, e.n === 1 ? hour(e.from) : `${hour(e.from)} a ${hour(e.to)}`)))
     : [el("tr", {}, el("td", { colSpan: 5 }, "Nada registrado neste dia com esse filtro."))]));
 }
@@ -137,6 +139,7 @@ async function detail(term) {
     el("button", { className: "close", onclick: () => d.close() }, "Fechar"),
     el("h2", { id: "d-title" }, term),
     t ? el("p", { className: "meta" }, [netsText(t), since(t.since)].filter(Boolean).join(", ")) : "",
+    el("button", { className: "btn", onclick: () => create(t || { term }) }, "Criar vídeo sobre isso"),
     el("h3", {}, "Por que está em alta"),
     t?.news.length ? el("div", {}, ...t.news.map(storyRow)) : el("p", { className: "meta" }, "Ainda não achamos notícia sobre isso. Veja direto nas redes."),
     el("h3", {}, "Ver nas redes"),
@@ -184,7 +187,7 @@ function drawChart(box, net, pts) {
 
 async function load() {
   try {
-    const [data, days] = await Promise.all([json("data/latest.json"), json("data/days.json"), loadYoutube().catch(console.error)]);
+    const [data, days] = await Promise.all([json("data/latest.json"), json("data/days.json"), loadYoutube().catch(console.error), carregarHorarios()]);
     if (state.data?.generated_at !== data.generated_at) state.hist = {};
     const wasLatest = !state.day || state.day === state.days[0];
     Object.assign(state, { data, days });
@@ -200,14 +203,17 @@ async function load() {
 }
 
 document.querySelectorAll("[data-region]").forEach((b) => b.addEventListener("click", () => {
-  state.region = b.dataset.region; state.cat = null; state.all = false;
+  state.region = b.dataset.region; state.cat = null; state.all = false; state.open = {};
   saveUrl();
   if (state.data) render(); else showTab();
 }));
-document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { state.tab = b.dataset.tab; saveUrl(); showTab(); scrollTo(0, 0); }));
+document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => goTab(b.dataset.tab)));
+if (saved.get("parte")) irPara(saved.get("parte"));
+quandoMudar(saveUrl);
 showTab();
 $("#q").addEventListener("input", (e) => { state.q = e.target.value.trim(); if (state.data) render(); });
 $("#more").addEventListener("click", () => { state.all = !state.all; render(); });
+$("#missed-more").addEventListener("click", () => { state.allMissed = !state.allMissed; renderMissed(); });
 $("#day").addEventListener("change", (e) => { state.day = e.target.value; renderMissed(); });
 $("#detail").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 load();

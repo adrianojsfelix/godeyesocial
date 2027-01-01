@@ -9,17 +9,20 @@ const FILTERS = {
 };
 const PAGE = 24;
 const empty = () => ({ q: "", cat: "", story: "", type: "", when: "", size: "", sort: "" });
-let f = empty(), data = null, region = "br", shown = PAGE;
+let f = empty(), data = null, region = "br", shown = PAGE, allStories = false;
 
 export const loadYoutube = async () => (data = await json("data/youtube.json"));
-export const relatedVideos = (term, reg) => {
+export const relatedVideos = (term, reg, max = 4) => {
   const words = term.replace(/([\p{Ll}])(\p{Lu})/gu, "$1 $2").split(/[^\p{L}\p{N}]+/u).map(norm).filter((w) => w.length > 2);
   if (!words.length || !data) return [];
-  return data.regions[reg].videos.filter((v) => { const t = v.title.split(/[^\p{L}\p{N}]+/u).map(norm); return words.every((w) => t.includes(w)); }).slice(0, 4);
+  return data.regions[reg].videos.filter((v) => { const t = v.title.split(/[^\p{L}\p{N}]+/u).map(norm); return words.every((w) => t.includes(w)); }).slice(0, max);
 };
 
 const hours = (v) => (new Date(data.generated_at) - new Date(v.published)) / 36e5;
+export const stories = (reg) => (data?.regions[reg].stories || []).map((nome) => ({ nome, tema: data.regions[reg].themes?.[nome] }));
+export const storyVideos = (nome, reg) => data.regions[reg].videos.filter((v) => v.story === nome);
 const speed = (v) => (v.live || v.views == null ? -1 : v.views / Math.max(1, hours(v)));
+export const speedOf = speed;
 function ago(v) {
   const h = (Date.now() - new Date(v.published)) / 36e5;
   const [n, one, many] = h < 24 ? [h, "hora", "horas"] : h < 24 * 14 ? [h / 24, "dia", "dias"] : h < 24 * 60 ? [h / 168, "semana", "semanas"] : h < 8760 ? [h / 730, "mês", "meses"] : [h / 8760, "ano", "anos"];
@@ -62,7 +65,8 @@ function draw() {
   $("#yt-out").href = `https://www.youtube.com/results?search_query=${encodeURIComponent(f.q)}`;
   $("#yt-out").textContent = `Buscar “${f.q}” no YouTube inteiro`;
   $("#yt-stories-box").hidden = !r.stories.length || (f.cat && f.cat !== "Notícias");
-  $("#yt-stories").replaceChildren(...r.stories.slice(0, 12).map((s) => el("button", { className: "chip", "aria-pressed": String(f.story === s), onclick: () => set({ story: f.story === s ? "" : s }) }, s)));
+  $("#yt-stories").replaceChildren(...r.stories.slice(0, allStories ? 20 : 6).map((s) => el("button", { className: "chip", "aria-pressed": String(f.story === s), onclick: () => set({ story: f.story === s ? "" : s }) }, s)));
+  if (r.stories.length > 6) $("#yt-stories").append(el("button", { className: "link", onclick: () => { allStories = !allStories; draw(); } }, allStories ? "Ver menos" : `Mais ${r.stories.length - 6} histórias`));
   $("#yt-list").replaceChildren(...list.slice(0, shown).map(videoCard));
   $("#yt-empty").hidden = !!list.length;
   $("#yt-empty").textContent = r.videos.length ? "Nenhum vídeo com esses filtros." : "Sem vídeos nesta coleta. Tentamos de novo na próxima.";

@@ -6,9 +6,11 @@ import re
 import sys
 
 try:
-    from .collect import DATA, STALE_LIMIT, fetch, per_country, read, write
+    from .collect import BRT, DATA, STALE_LIMIT, fetch, per_country, read, write
+    from .topics import category
 except ImportError:
-    from collect import DATA, STALE_LIMIT, fetch, per_country, read, write
+    from collect import BRT, DATA, STALE_LIMIT, fetch, per_country, read, write
+    from topics import category
 
 COUNTRIES = {"br": ["BR"], "world": ["US", "GB", "MX", "IN"]}
 MUSIC = "channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"
@@ -162,6 +164,25 @@ def get_region(region, now):
     return out
 
 
+def publish_hours(videos, old, now):
+    """Dia e hora (Brasília) em que saíram os vídeos que chegaram ao Em alta. Cada vídeo conta uma vez.
+
+    Só entram os de menos de 24 h: depois disso o YouTube arredonda a data para dias.
+    """
+    limit = (now - dt.timedelta(days=3)).isoformat()
+    seen = {i: t for i, t in old.get("seen", {}).items() if t > limit}
+    grid = old.get("grid", {})
+    for v in videos:
+        if v["live"] or v["id"] in seen or not v["published"]:
+            continue
+        at = dt.datetime.fromisoformat(v["published"])
+        if now - at < dt.timedelta(hours=24):
+            seen[v["id"]] = now.isoformat()
+            at = at.astimezone(BRT)
+            grid.setdefault(v["category"], [0] * 168)[at.isoweekday() % 7 * 24 + at.hour] += 1   # domingo = 0
+    return {"since": old.get("since", now.isoformat()), "grid": grid, "seen": seen}
+
+
 def collect(data=DATA, now=None, get=get_region):
     now = now or dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     old, out, fresh = read(data / "youtube.json", {}), {"generated_at": now.isoformat(), "regions": {}}, 0
@@ -184,9 +205,12 @@ def collect(data=DATA, now=None, get=get_region):
             stories += names
             print(f"{region}/youtube/{page_name}: {len(items)}")
         kept = {v.get("story") for v in videos.values()}
+        stories = [s for s in dict.fromkeys(stories) if s in kept][:20]
+        themes = {s: category(s, [v["title"] for v in videos.values() if v.get("story") == s]) for s in stories}
         out["regions"][region] = {"videos": sorted(videos.values(), key=lambda v: v["rank"]),
-                                  "stories": [s for s in dict.fromkeys(stories) if s in kept][:20], "status": status}
+                                  "stories": stories, "themes": themes, "status": status}
     if fresh:
+        write(data / "horarios.json", publish_hours(out["regions"]["br"]["videos"], read(data / "horarios.json", {}), now))
         write(data / "youtube.json", out)
     else:
         print("YouTube fora do ar; mantendo os dados anteriores.", file=sys.stderr)

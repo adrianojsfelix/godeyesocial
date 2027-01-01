@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from collector import collect as c
-from collector.topics import category, matches, same_topic
+from collector.topics import category, generic, matches, same_topic
 
 NOW = dt.datetime(2026, 1, 10, 15, tzinfo=dt.timezone.utc)
 
@@ -50,7 +50,11 @@ class Topics(unittest.TestCase):
         self.assertTrue(matches("Neymar", "Neymar volta ao Santos"))
         self.assertFalse(matches("gol", "Golpe na praça"))
         self.assertFalse(matches("Em 2027", "Lula em 2027"))
+        self.assertFalse(matches("2026", "Os melhores de 2026"))
         self.assertEqual(category("Flamengo x Vasco"), "Esportes")
+        self.assertEqual(category("#NFLnoSportv"), "Esportes")
+        self.assertEqual([generic(t) for t in ("Feliz 2027", "2026", "hoje", "Ano Novo Chinês", "Cuba")],
+                         [True, True, True, False, False])
 
 
 class Collect(unittest.TestCase):
